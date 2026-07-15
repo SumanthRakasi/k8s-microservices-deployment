@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  terraform:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  helm:
+    name: Helm lint + template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: "v3.15.0"
+      - name: Lint all charts
+        run: |
+          for chart in helm/*/; do
+            echo "==> ${chart}"
+            helm lint "$chart"
+          done
+      - name: Template database chart
+        run: helm template test-db helm/database
+      - name: Template api chart (with a placeholder image)
+        run: helm template test-api helm/api --set image.repository=example/api --set image.tag=test
+      - name: Template frontend chart (with a placeholder image)
+        run: helm template test-frontend helm/frontend --set image.repository=example/frontend --set image.tag=test
+      - name: Template monitoring-dashboards chart
+        run: helm template test-dashboards helm/monitoring-dashboards
+
+  docker-build:
+    name: Build app images
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t "k8s-microservices/${{ matrix.service }}:ci" "apps/${{ matrix.service }}"
