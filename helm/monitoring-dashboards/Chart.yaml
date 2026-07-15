@@ -1,0 +1,6 @@
+apiVersion: v2
+name: monitoring-dashboards
+description: Custom Grafana dashboard for the microservices demo, provisioned via a labeled ConfigMap the kube-prometheus-stack Grafana sidecar auto-loads
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

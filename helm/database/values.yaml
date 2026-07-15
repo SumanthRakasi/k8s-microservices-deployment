@@ -1,0 +1,24 @@
+image:
+  repository: postgres
+  tag: "16-alpine"
+
+db:
+  name: appdb
+  user: appuser
+  # Override with --set db.password=... (or --set-file / a Secret you create
+  # yourself) at install time — never commit a real password here.
+  password: changeme
+
+storage:
+  size: 2Gi
+  # Leave unset to use the cluster's default StorageClass (EKS default is
+  # gp2/gp3 once the aws-ebs-csi-driver addon is installed).
+  className: ""
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

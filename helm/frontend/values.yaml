@@ -1,0 +1,28 @@
+image:
+  repository: CHANGEME.dkr.ecr.us-east-1.amazonaws.com/k8s-microservices/frontend
+  tag: latest
+
+replicaCount: 2
+containerPort: 80
+
+service:
+  type: LoadBalancer
+  port: 80
+
+# Must match the Service name + port created by the api chart ("api", on
+# api's values.service.port).
+apiUpstream: "api:80"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 60

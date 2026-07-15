@@ -1,0 +1,41 @@
+image:
+  repository: CHANGEME.dkr.ecr.us-east-1.amazonaws.com/k8s-microservices/api
+  tag: latest
+
+replicaCount: 2
+
+containerPort: 3000
+
+service:
+  port: 80
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 300m
+    memory: 256Mi
+
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 60
+
+# Must match the Service name created by the database chart ("database",
+# fixed regardless of release name) and the password set there.
+db:
+  host: database
+  port: 5432
+  name: appdb
+  user: appuser
+  password: changeme
+
+# Requires the kube-prometheus-stack CRDs (ServiceMonitor) to already be
+# installed — install the monitoring stack before this chart, or set to
+# false and install it later with `--set metrics.serviceMonitor.enabled=true`.
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 15s

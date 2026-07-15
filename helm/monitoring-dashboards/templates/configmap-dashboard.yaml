@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Chart.Name }}-microservices-overview
+  labels:
+    # kube-prometheus-stack's Grafana sidecar (grafana.sidecar.dashboards)
+    # watches for ConfigMaps carrying this label and auto-loads them —
+    # no manual Grafana import step needed.
+    grafana_dashboard: "1"
+data:
+  microservices-overview.json: |
+{{ .Files.Get "dashboards/microservices-overview.json" | indent 4 }}

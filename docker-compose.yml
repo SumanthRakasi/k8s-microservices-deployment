@@ -1,0 +1,41 @@
+# Local smoke test only — no AWS/Kubernetes involved. Brings up the same
+# 3 services the Helm charts deploy to EKS, wired the same way (frontend
+# proxies /api to the api container; api reads/writes Postgres), so the
+# application code can be verified without a cluster.
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: changeme
+    volumes:
+      - ./helm/database/files/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: ./apps/api
+    environment:
+      PGHOST: database
+      PGPORT: "5432"
+      PGDATABASE: appdb
+      PGUSER: appuser
+      PGPASSWORD: changeme
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+  frontend:
+    build: ./apps/frontend
+    environment:
+      API_UPSTREAM: api:3000
+    depends_on:
+      - api
+    ports:
+      - "8081:80"

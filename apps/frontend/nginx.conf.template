@@ -1,0 +1,24 @@
+# Rendered by the official nginx image's docker-entrypoint envsubst step
+# (any /etc/nginx/templates/*.template -> /etc/nginx/conf.d/*.conf on
+# startup), so ${API_UPSTREAM} can be set per-environment via an env var
+# (docker-compose service name, or the api Service's cluster-DNS name in k8s)
+# without rebuilding the image.
+server {
+    listen 80;
+
+    location /healthz {
+        default_type text/plain;
+        return 200 'ok';
+    }
+
+    location /api/ {
+        proxy_pass http://${API_UPSTREAM}/api/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ /index.html;
+    }
+}

@@ -1,0 +1,44 @@
+# Values for the upstream `prometheus-community/kube-prometheus-stack` chart.
+# Install with release name "monitoring" (helm/api's ServiceMonitor hardcodes
+# the `release: monitoring` selector label kube-prometheus-stack's Prometheus
+# CR looks for):
+#
+#   helm install monitoring prometheus-community/kube-prometheus-stack \
+#     -n monitoring --create-namespace \
+#     -f monitoring/values/kube-prometheus-stack-values.yaml
+
+grafana:
+  adminPassword: changeme # override with --set grafana.adminPassword=... at install time
+  sidecar:
+    dashboards:
+      # Auto-load any ConfigMap labeled grafana_dashboard: "1" — this is how
+      # helm/monitoring-dashboards ships the custom dashboard, no manual
+      # Grafana import step needed.
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+  service:
+    type: ClusterIP # use `kubectl port-forward` to reach it; see README
+
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+    # Let Prometheus discover ServiceMonitors from any namespace with the
+    # `release: monitoring` label, not just the monitoring namespace itself —
+    # the app charts install into the default namespace.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelector:
+      matchLabels:
+        release: monitoring
+    serviceMonitorNamespaceSelector: {}
+
+alertmanager:
+  # No alert routing configured for this demo — disable to save resources.
+  enabled: false
